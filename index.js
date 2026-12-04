@@ -1,51 +1,47 @@
 const express = require('express');
 const { Client, LocalAuth } = require('whatsapp-web.js');
-const qrcode = require('qrcode-terminal');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PHONE_NUMBER = '962785483393';
 
-let lastQr = null;
+let pairingCode = null;
 
 app.get('/', (req, res) => {
-  res.send('Bot is running!');
+  res.send('Bot is running! Go to /pair');
+});
+
+app.get('/pair', (req, res) => {
+  if (!pairingCode) {
+    return res.send('<h2>Waiting for code... Refresh</h2><script>setTimeout(()=>location.reload(),5000)</script>');
+  }
+  res.send(`<div style="text-align:center;font-family:sans-serif;margin-top:50px"><h1 style="font-size:60px;letter-spacing:8px;">${pairingCode}</h1><h3>انسخ هاد الكود</h3><p>واتساب > 3 نقاط > الاجهزة المرتبطة > ربط جهاز > الربط برقم الهاتف</p></div>`);
 });
 
 app.get('/qr', (req, res) => {
-  if (!lastQr) {
-    return res.send('<h2>Waiting for QR... Refresh after 10 seconds</h2><script>setTimeout(()=>location.reload(),5000)</script>');
-  }
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(lastQr)}`;
-  res.send(`<h2>Scan this QR with WhatsApp</h2><img src="${qrUrl}" /><script>setTimeout(()=>location.reload(),15000)</script>`);
+  res.send('Use /pair now');
 });
 
-app.listen(PORT, () => {
-  console.log('Server running on port ' + PORT);
-});
+app.listen(PORT, () => console.log('Server on ' + PORT));
 
 const client = new Client({
   authStrategy: new LocalAuth(),
-  puppeteer: {
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  }
+  puppeteer: { headless: true, args: ['--no-sandbox','--disable-setuid-sandbox'] }
 });
 
-client.on('qr', (qr) => {
-  console.log('QR RECEIVED');
-  lastQr = qr;
-  qrcode.generate(qr, { small: true });
-});
-
-client.on('ready', () => {
-  console.log('Client is ready!');
-  lastQr = null;
-});
+client.on('ready', () => { console.log('Client is ready!'); pairingCode = null; });
 
 client.on('message', async (msg) => {
-  if (msg.body === '!ping') {
-    msg.reply('pong');
-  }
+  if (msg.body === '!ping') msg.reply('pong');
 });
 
 client.initialize();
+
+async function getCode(){
+  await new Promise(r=>setTimeout(r,8000));
+  try{
+    pairingCode = await client.requestPairingCode(PHONE_NUMBER);
+    console.log('PAIRING CODE: ' + pairingCode);
+  }catch(e){ console.log('Pairing error', e.message); setTimeout(getCode, 10000); }
+}
+getCode();
