@@ -16,7 +16,7 @@ app.get('/pair', (req, res) => {
 app.listen(PORT, () => console.log('Server on ' + PORT));
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState('./auth');
+  const { state, saveCreds } = await useMultiFileAuthState('./auth2');
   const sock = makeWASocket({ auth: state, logger: pino({ level: 'silent' }), printQRInTerminal: false, browser: ['Bot', 'Chrome', '1.0'] });
   sock.ev.on('creds.update', saveCreds);
 
