@@ -15,13 +15,17 @@ app.get('/qr', (req, res) => {
 app.listen(PORT, () => console.log('Server on ' + PORT));
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState('./auth_qr');
+  console.log('STARTING BOT...');
+  const { state, saveCreds } = await useMultiFileAuthState('./auth_final1');
+  console.log('AUTH LOADED, CONNECTING...');
   const sock = makeWASocket({ auth: state, logger: pino({ level: 'silent' }), printQRInTerminal: false, browser: ['Bot', 'Chrome', '1.0'] });
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async (u) => {
+    console.log('CONNECTION UPDATE:', u.connection, 'HAS QR:', !!u.qr);
     if (u.qr) { qrImage = await QRCode.toDataURL(u.qr); console.log('QR READY'); }
     if (u.connection === 'open') { console.log('Client is ready!'); qrImage = null; }
     if (u.connection === 'close') {
+      console.log('CLOSED:', u.lastDisconnect?.error?.message);
       const shouldReconnect = u.lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
       if (shouldReconnect) setTimeout(start, 3000);
     }
